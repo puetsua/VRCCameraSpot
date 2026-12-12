@@ -7,6 +7,7 @@ Shader "PuetsuaWorkshop/VRCCameraSpotOverlay"
     Properties
     {
         _MainTex("Camera Feed", 2D) = "black" {}
+        _PreviewTex("Live Preview", 2D) = "black" {}
         _Distance("Activation Distance", Range(0.01, 2.0)) = 0.2
         _LimitFoV_H("Maximum Horizontal FoV", Float) = 90.0
         _Aspect("Aspect h/v", Float) = 1.7777777
@@ -50,6 +51,9 @@ Shader "PuetsuaWorkshop/VRCCameraSpotOverlay"
 
             sampler2D _MainTex;
             float4 _MainTex_ST;
+            sampler2D _PreviewTex;
+            float4 _PreviewTex_TexelSize;
+            float _VRChatCameraMode;
             float _Distance;
             float _LimitFoV_H;
             float _Aspect;
@@ -93,7 +97,14 @@ Shader "PuetsuaWorkshop/VRCCameraSpotOverlay"
                     i.uv.x = ((i.uv.x - 0.5f) * (screenAspect / _Aspect)) + 0.5f;
                 }
 
-                return tex2D(_MainTex, i.uv);
+                // Full-resolution feed only for handheld-camera or screenshot renders larger than the preview;
+                // everything else (viewfinder, desktop view) gets the live preview.
+                if (_VRChatCameraMode > 0.5f && _ScreenParams.x > _PreviewTex_TexelSize.z + 0.5f)
+                {
+                    return tex2D(_MainTex, i.uv);
+                }
+
+                return tex2D(_PreviewTex, i.uv);
             }
             ENDCG
         }
